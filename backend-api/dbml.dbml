@@ -1,0 +1,102 @@
+class UserModel(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    fullname = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(100), nullable=False, unique=True)
+    password = db.Column(db.String(255), nullable=False)
+    level_id = db.Column(db.Integer, db.ForeignKey("levels.id"), nullable=False)
+
+    # Relasi dengan artikel
+    articles = db.relationship("ArticleModel", backref="user", lazy=True)
+
+    def set_password(self, password):
+        self.password = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password, password)
+
+    def to_dict(self, include_password=False):
+        user_dict = {
+            "id": self.id,
+            "fullname": self.fullname,
+            "email": self.email,
+            "level_id": self.level_id,
+            "level_name": self.level.name,
+        }
+        if include_password:
+            user_dict["password"] = self.password
+
+        return user_dict
+
+
+class LevelModel(db.Model):
+    __tablename__ = "levels"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), nullable=False)
+
+    # Relationships with User
+    users = db.relationship("UserModel", backref="level", lazy=True)
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name}
+
+
+class CommentModel(db.Model):
+    __tablename__ = "comments"
+    
+    id = db.Column(db.Integer, primary_key=True)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    article_id = db.Column(db.Integer, db.ForeignKey("articles.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "content": self.content,
+            "created_at": self.created_at,
+            "article_id": self.article_id,
+            "user_id": self.user_id,
+        }
+
+
+class CategoryModel(db.Model):
+    __tablename__ = "categories"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    articles = db.relationship("ArticleModel", backref="category", lazy=True)
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name}
+
+
+class ArticleModel(db.Model):
+  __tablename__ = "articles"
+  id = db.Column(db.Integer, primary_key=True)
+  title = db.Column(db.String(100), nullable=False)
+  content = db.Column(db.Text, nullable=False)
+  status = db.Column(db.Boolean, default=False)
+  total_views = db.Column(db.Integer, default=0)
+  created_at = db.Column(db.DateTime, default=datetime.utcnow)
+  updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+  
+  category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
+  user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+  # Relasi ke UserModel
+  user = db.relationship("UserModel", backref="articles", lazy=True)
+
+  def to_dict(self):
+    return {
+      "id": self.id,
+      "title": self.title,
+      "content": self.content,
+      "status": self.status,
+      "total_views": self.total_views,
+      "created_at": self.created_at,
+      "category_id": self.category_id,
+      "user_id": self.user_id,
+    }
